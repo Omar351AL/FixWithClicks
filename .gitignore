@@ -1,0 +1,79 @@
+# ---------------------------------------------------------------------------
+# FixWithClicks .gitignore
+# Never commit secrets, customer diagnostic data, or machine-specific files.
+# ---------------------------------------------------------------------------
+
+# --- Secrets and environment ------------------------------------------------
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+**/secrets/
+credentials.json
+service-account*.json
+.ssh/
+id_rsa*
+id_ed25519*
+*_ed25519
+*_ed25519.pub
+
+# --- Local data (databases, uploads, customer data) -------------------------
+.local/
+*.sqlite
+*.sqlite3
+*.db
+pgdata/
+uploads/
+customer-data/
+private-boards/
+diagnostic-exports/
+*.dump
+
+# --- Logs ----------------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+
+# --- Node / frontend ----------------------------------------------------------
+node_modules/
+apps/desktop/dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# --- Rust / Tauri -------------------------------------------------------------
+target/
+apps/desktop/src-tauri/gen/schemas/
+
+# --- Editors and OS -----------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Claude Code local settings -----------------------------------------------
+.claude/settings.local.json

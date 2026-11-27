@@ -1,0 +1,21 @@
+# Shared Ruff configuration for every Python package in the monorepo.
+line-length = 110
+target-version = "py312"
+extend-exclude = ["backend/migrations/versions", "**/.venv"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM"]
+ignore = ["S101", "B008", "RUF012"]
+
+[lint.isort]
+known-first-party = ["app", "fwc_instruments", "fwc_simulator", "tests"]
+
+[lint.per-file-ignores]
+# Test code: fixed test credentials, long assertion lines, deterministic randomness.
+"**/tests/**" = ["S105", "S106", "S311", "E501"]
+# The deterministic mock procedure embeds long diagnostic sentences.
+"backend/app/ai/providers/mock.py" = ["E501"]
+# The simulator uses seeded, non-cryptographic randomness on purpose (reproducible noise).
+"simulator/**" = ["S311"]
+# Developer scripts run fixed local binaries.
+"scripts/**" = ["S603", "S608"]
