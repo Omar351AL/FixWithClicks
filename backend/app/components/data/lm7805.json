@@ -1,0 +1,44 @@
+{
+  "id": "lm7805",
+  "part_number": "LM7805",
+  "aliases": ["LM7805C", "LM7805CT", "7805", "LM340-5", "L7805"],
+  "manufacturer": "Texas Instruments (also second-sourced by several manufacturers)",
+  "category": "Power - fixed 5 V positive linear regulator",
+  "description": "Three-terminal fixed 5 V positive linear regulator with internal current limiting and thermal shutdown. Second-source parts from other manufacturers can differ in limits; use the datasheet of the actual manufacturer.",
+  "packages": [
+    {
+      "package": "TO-220 (KC/T)",
+      "pins": [
+        {"pin": "1", "name": "INPUT", "function": "Unregulated input"},
+        {"pin": "2", "name": "GND", "function": "Ground (connected to the tab)"},
+        {"pin": "3", "name": "OUTPUT", "function": "Regulated 5 V output"}
+      ]
+    }
+  ],
+  "characteristics": [
+    {"parameter": "Output voltage", "symbol": "VO", "conditions": "Over the datasheet line, load and temperature conditions (LM7805C)", "min": 4.75, "typ": 5.0, "max": 5.25, "unit": "V", "source_ref": "ti-snosbt0"},
+    {"parameter": "Dropout voltage", "symbol": "VDO", "conditions": "IO = 1 A, TJ = 25 C", "min": null, "typ": 2.0, "max": null, "unit": "V", "source_ref": "ti-snosbt0"}
+  ],
+  "test_procedures": [
+    {
+      "title": "Regulator check (powered)",
+      "steps": [
+        "Measure INPUT (pin 1) to GND (pin 2): it must exceed the output by at least the dropout voltage.",
+        "Measure OUTPUT (pin 3) to GND (pin 2) and compare with the specified output range.",
+        "If the output is low, de-energise and measure the output rail resistance to ground to rule out an overloaded or shorted rail before replacing the regulator."
+      ],
+      "notes": "A shorted load forces the regulator into current limit and also produces a low output."
+    }
+  ],
+  "sources": [
+    {
+      "id": "ti-snosbt0",
+      "title": "LM340, LM340A and LM7805 Family Wide VIN 1.5-A Fixed Voltage Regulators (datasheet)",
+      "publisher": "Texas Instruments",
+      "document_id": "SNOSBT0",
+      "url": "https://www.ti.com/lit/ds/symlink/lm340.pdf"
+    }
+  ],
+  "verification_status": "unverified_transcription",
+  "verification_note": "Values were transcribed into this reference library and have not yet been checked line-by-line against a specific datasheet revision. Output-voltage limits differ between grades and manufacturers. Verify against the cited source before relying on them."
+}

@@ -1,0 +1,73 @@
+{
+  "id": "uln2003a",
+  "part_number": "ULN2003A",
+  "aliases": ["ULN2003AN", "ULN2003AD", "ULN2003"],
+  "manufacturer": "Texas Instruments",
+  "category": "Driver - Darlington transistor array",
+  "description": "Seven NPN Darlington pairs with common-emitter (GND) and integral clamp diodes to a common COM pin; 2.7 kOhm series base resistor per input for 5 V TTL/CMOS drive. Sinks load current to ground (low-side driver).",
+  "packages": [
+    {
+      "package": "PDIP-16 (N) / SOIC-16 (D)",
+      "pins": [
+        {"pin": "1", "name": "1B", "function": "Input 1"},
+        {"pin": "2", "name": "2B", "function": "Input 2"},
+        {"pin": "3", "name": "3B", "function": "Input 3"},
+        {"pin": "4", "name": "4B", "function": "Input 4"},
+        {"pin": "5", "name": "5B", "function": "Input 5"},
+        {"pin": "6", "name": "6B", "function": "Input 6"},
+        {"pin": "7", "name": "7B", "function": "Input 7"},
+        {"pin": "8", "name": "E", "function": "Common emitter (ground)"},
+        {"pin": "9", "name": "COM", "function": "Common cathode of the clamp diodes (connect to load supply for inductive loads)"},
+        {"pin": "10", "name": "7C", "function": "Output 7"},
+        {"pin": "11", "name": "6C", "function": "Output 6"},
+        {"pin": "12", "name": "5C", "function": "Output 5"},
+        {"pin": "13", "name": "4C", "function": "Output 4"},
+        {"pin": "14", "name": "3C", "function": "Output 3"},
+        {"pin": "15", "name": "2C", "function": "Output 2"},
+        {"pin": "16", "name": "1C", "function": "Output 1"}
+      ]
+    }
+  ],
+  "characteristics": [
+    {"parameter": "Collector-emitter voltage (absolute maximum)", "symbol": "VCE", "conditions": "", "min": null, "typ": null, "max": 50, "unit": "V", "source_ref": "ti-slrs027"},
+    {"parameter": "Peak collector current per output (absolute maximum)", "symbol": "ICP", "conditions": "", "min": null, "typ": null, "max": 500, "unit": "mA", "source_ref": "ti-slrs027"},
+    {"parameter": "Input series resistance", "symbol": "RB", "conditions": "ULN2003A", "min": null, "typ": 2.7, "max": null, "unit": "kOhm", "source_ref": "ti-slrs027"},
+    {"parameter": "Collector-emitter saturation voltage", "symbol": "VCE(sat)", "conditions": "IC = 100 mA, II = 250 uA", "min": null, "typ": 0.9, "max": 1.1, "unit": "V", "source_ref": "ti-slrs027"},
+    {"parameter": "Collector-emitter saturation voltage", "symbol": "VCE(sat)", "conditions": "IC = 200 mA, II = 350 uA", "min": null, "typ": 1.0, "max": 1.3, "unit": "V", "source_ref": "ti-slrs027"},
+    {"parameter": "Collector-emitter saturation voltage", "symbol": "VCE(sat)", "conditions": "IC = 350 mA, II = 500 uA", "min": null, "typ": 1.2, "max": 1.6, "unit": "V", "source_ref": "ti-slrs027"},
+    {"parameter": "On-state input voltage", "symbol": "VI(on)", "conditions": "VCE = 2 V, IC = 200 mA", "min": null, "typ": null, "max": 2.4, "unit": "V", "source_ref": "ti-slrs027"},
+    {"parameter": "Clamp diode forward voltage", "symbol": "VF", "conditions": "IF = 350 mA", "min": null, "typ": 1.7, "max": 2.0, "unit": "V", "source_ref": "ti-slrs027"}
+  ],
+  "test_procedures": [
+    {
+      "title": "In-circuit channel check (powered)",
+      "steps": [
+        "Measure the input pin to ground with the channel commanded ON; it should be a valid logic high for the driving logic family.",
+        "Measure the corresponding output pin to ground. A conducting channel shows roughly its saturation voltage at the load current (well below the load supply).",
+        "With the channel commanded OFF the output rises to the load supply through the load.",
+        "Compare against an identical working channel on the same device."
+      ],
+      "notes": "In-circuit readings are affected by the load and other connected parts. An output stuck high with a valid input suggests an open output, an open ground (pin 8) or an open PCB connection; isolate before concluding."
+    },
+    {
+      "title": "Output short check (de-energised)",
+      "steps": [
+        "Disconnect power and confirm the board is de-energised.",
+        "Measure resistance from the output pin to ground. A near-zero reading indicates a short on that net.",
+        "Lift the output pin and re-measure the net to determine whether the short is inside the IC or elsewhere on the net."
+      ],
+      "notes": "A low reading with the pin in circuit does not by itself prove the IC is faulty."
+    }
+  ],
+  "sources": [
+    {
+      "id": "ti-slrs027",
+      "title": "ULN200x, ULQ200x High-Voltage, High-Current Darlington Transistor Arrays (datasheet)",
+      "publisher": "Texas Instruments",
+      "document_id": "SLRS027",
+      "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf"
+    }
+  ],
+  "verification_status": "unverified_transcription",
+  "verification_note": "Values were transcribed into this reference library and have not yet been checked line-by-line against a specific datasheet revision. Verify against the cited source before relying on them."
+}

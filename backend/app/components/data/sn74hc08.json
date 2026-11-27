@@ -1,0 +1,59 @@
+{
+  "id": "sn74hc08",
+  "part_number": "SN74HC08",
+  "aliases": ["74HC08", "SN74HC08N", "SN74HC08D", "74HC08N"],
+  "manufacturer": "Texas Instruments",
+  "category": "Logic - quadruple 2-input positive-AND gate (HC CMOS)",
+  "description": "Four independent 2-input AND gates. Y = A AND B. High-speed CMOS with CMOS-compatible input thresholds.",
+  "packages": [
+    {
+      "package": "PDIP-14 (N) / SOIC-14 (D)",
+      "pins": [
+        {"pin": "1", "name": "1A", "function": "Gate 1 input A"},
+        {"pin": "2", "name": "1B", "function": "Gate 1 input B"},
+        {"pin": "3", "name": "1Y", "function": "Gate 1 output"},
+        {"pin": "4", "name": "2A", "function": "Gate 2 input A"},
+        {"pin": "5", "name": "2B", "function": "Gate 2 input B"},
+        {"pin": "6", "name": "2Y", "function": "Gate 2 output"},
+        {"pin": "7", "name": "GND", "function": "Ground"},
+        {"pin": "8", "name": "3Y", "function": "Gate 3 output"},
+        {"pin": "9", "name": "3A", "function": "Gate 3 input A"},
+        {"pin": "10", "name": "3B", "function": "Gate 3 input B"},
+        {"pin": "11", "name": "4Y", "function": "Gate 4 output"},
+        {"pin": "12", "name": "4A", "function": "Gate 4 input A"},
+        {"pin": "13", "name": "4B", "function": "Gate 4 input B"},
+        {"pin": "14", "name": "VCC", "function": "Supply"}
+      ]
+    }
+  ],
+  "characteristics": [
+    {"parameter": "Supply voltage (recommended operating)", "symbol": "VCC", "conditions": "", "min": 2, "typ": 5, "max": 6, "unit": "V", "source_ref": "ti-scls081"},
+    {"parameter": "High-level input voltage", "symbol": "VIH", "conditions": "VCC = 4.5 V", "min": 3.15, "typ": null, "max": null, "unit": "V", "source_ref": "ti-scls081"},
+    {"parameter": "Low-level input voltage", "symbol": "VIL", "conditions": "VCC = 4.5 V", "min": null, "typ": null, "max": 1.35, "unit": "V", "source_ref": "ti-scls081"},
+    {"parameter": "High-level output voltage", "symbol": "VOH", "conditions": "VCC = 4.5 V, IOH = -20 uA", "min": 4.4, "typ": null, "max": null, "unit": "V", "source_ref": "ti-scls081"},
+    {"parameter": "Low-level output voltage", "symbol": "VOL", "conditions": "VCC = 4.5 V, IOL = 20 uA", "min": null, "typ": null, "max": 0.1, "unit": "V", "source_ref": "ti-scls081"}
+  ],
+  "test_procedures": [
+    {
+      "title": "Gate truth-table check (powered)",
+      "steps": [
+        "Confirm VCC (pin 14) to GND (pin 7) is within the operating range.",
+        "Measure both inputs of the gate under test and classify each as high or low using VIH/VIL.",
+        "Measure the output: it must be high only when both inputs are high.",
+        "If the output is wrong, de-energise and check the output net for a short to ground or supply before suspecting the gate."
+      ],
+      "notes": "A loaded or shorted output net can mimic a failed gate. Compare with the other gates in the package."
+    }
+  ],
+  "sources": [
+    {
+      "id": "ti-scls081",
+      "title": "SNx4HC08 Quadruple 2-Input Positive-AND Gates (datasheet)",
+      "publisher": "Texas Instruments",
+      "document_id": "SCLS081",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hc08.pdf"
+    }
+  ],
+  "verification_status": "unverified_transcription",
+  "verification_note": "Values were transcribed into this reference library and have not yet been checked line-by-line against a specific datasheet revision. Verify against the cited source before relying on them."
+}

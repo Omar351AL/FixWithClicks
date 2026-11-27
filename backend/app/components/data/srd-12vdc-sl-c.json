@@ -1,0 +1,48 @@
+{
+  "id": "srd-12vdc-sl-c",
+  "part_number": "SRD-12VDC-SL-C",
+  "aliases": ["SRD-12VDC", "SRD-12VDC-SL"],
+  "manufacturer": "Ningbo Songle Relay",
+  "category": "Electromechanical relay - SPDT, 12 V DC coil",
+  "description": "Miniature PCB power relay, single-pole double-throw (Form C), 12 V DC coil.",
+  "packages": [
+    {
+      "package": "5-pin PCB relay (pin numbering differs between drawings; use function names)",
+      "pins": [
+        {"pin": "A1", "name": "Coil", "function": "Coil terminal"},
+        {"pin": "A2", "name": "Coil", "function": "Coil terminal"},
+        {"pin": "COM", "name": "Common", "function": "Common contact"},
+        {"pin": "NO", "name": "Normally open", "function": "Closes to COM when the coil is energised"},
+        {"pin": "NC", "name": "Normally closed", "function": "Connected to COM when the coil is de-energised"}
+      ]
+    }
+  ],
+  "characteristics": [
+    {"parameter": "Nominal coil voltage", "symbol": "", "conditions": "", "min": null, "typ": 12, "max": null, "unit": "V DC", "source_ref": "songle-srd"},
+    {"parameter": "Coil resistance", "symbol": "", "conditions": "Tolerance +/-10 %", "min": null, "typ": 400, "max": null, "unit": "Ohm", "source_ref": "songle-srd"},
+    {"parameter": "Pick-up voltage", "symbol": "", "conditions": "Percentage of nominal", "min": null, "typ": null, "max": 75, "unit": "%", "source_ref": "songle-srd"},
+    {"parameter": "Drop-out voltage", "symbol": "", "conditions": "Percentage of nominal", "min": 10, "typ": null, "max": null, "unit": "%", "source_ref": "songle-srd"}
+  ],
+  "test_procedures": [
+    {
+      "title": "Coil and contact check (de-energised)",
+      "steps": [
+        "Disconnect power and confirm the board is de-energised.",
+        "Measure coil resistance between A1 and A2 and compare with the nominal value and tolerance. OL indicates an open coil.",
+        "Check continuity COM-NC (closed) and COM-NO (open) with the coil de-energised."
+      ],
+      "notes": "Parallel paths on the board (driver outputs, suppression parts) can lower an in-circuit coil reading."
+    }
+  ],
+  "sources": [
+    {
+      "id": "songle-srd",
+      "title": "SRD series relay datasheet",
+      "publisher": "Ningbo Songle Relay Co., Ltd.",
+      "document_id": "SRD",
+      "url": null
+    }
+  ],
+  "verification_status": "unverified_transcription",
+  "verification_note": "Values were transcribed into this reference library and have not yet been checked against a specific datasheet revision. Verify against the manufacturer's current datasheet before relying on them."
+}

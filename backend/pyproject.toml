@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fixwithclicks-backend"
+version = "0.1.0"
+description = "FixWithClicks backend API: diagnostic orchestration, AI providers, sessions, persistence."
+requires-python = ">=3.12,<3.14"
+readme = "README.md"
+# License intentionally not declared: the project owner has not selected a license yet.
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn[standard]>=0.54,<1.0",
+    "pydantic>=2.14,<3.0",
+    "pydantic-settings>=2.16,<3.0",
+    "sqlalchemy[asyncio]>=2.1.9,<2.2",
+    "asyncpg>=0.32,<1.0",
+    "alembic>=1.20,<2.0",
+    "argon2-cffi>=25.1,<26.0",
+    "pyjwt>=2.15,<3.0",
+    "cryptography>=50.0,<51.0",
+    "google-genai>=3.6,<4.0",
+    "httpx>=0.29,<1.0",
+    "fixwithclicks-instruments",
+    "fixwithclicks-simulator",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2,<10.0",
+    "pytest-asyncio>=1.5,<2.0",
+    "aiosqlite>=0.22,<1.0",
+    "ruff>=0.17,<1.0",
+    "mypy>=2.4,<3.0",
+]
+
+[project.scripts]
+fwc-admin = "app.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.ai.prompts" = ["**/*.md"]
+"app.components" = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+markers = [
+    "live_gemini: requires FWC_LIVE_GEMINI_API_KEY; calls the real Gemini API (opt-in)",
+    "postgres: requires a PostgreSQL database via FWC_TEST_DATABASE_URL",
+]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+strict = true
+ignore_missing_imports = true
+exclude = ["migrations/", "tests/"]
