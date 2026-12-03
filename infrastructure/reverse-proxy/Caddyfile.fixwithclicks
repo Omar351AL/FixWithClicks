@@ -1,0 +1,18 @@
+# Caddy site block for the FixWithClicks API (template - review before use).
+# Caddy obtains and renews the TLS certificate automatically once DNS resolves.
+fixwithclicks.EXAMPLE.TLD {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	@api path /api/*
+	handle @api {
+		# WebSocket upgrades are proxied automatically.
+		reverse_proxy 127.0.0.1:8077
+	}
+	handle {
+		respond 404
+	}
+}

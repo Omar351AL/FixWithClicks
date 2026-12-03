@@ -1,0 +1,39 @@
+# systemd unit for the FixWithClicks API on a host without Docker.
+# Install: cp fixwithclicks-api.service /etc/systemd/system/ && systemctl daemon-reload
+#          systemctl enable --now fixwithclicks-api
+# Secrets live in /etc/fixwithclicks/api.env (mode 600, owned by root).
+
+[Unit]
+Description=FixWithClicks API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fixwithclicks
+Group=fixwithclicks
+WorkingDirectory=/opt/fixwithclicks/app/backend
+EnvironmentFile=/etc/fixwithclicks/api.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=/opt/fixwithclicks/venv/bin/alembic upgrade head
+# One worker: the session runner and the event bus are in-process.
+ExecStart=/opt/fixwithclicks/venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port 8077 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
