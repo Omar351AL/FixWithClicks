@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fixwithclicks.invalid/protocols/hardware-communication/v0.json",
+  "title": "FixWithClicks hardware communication message (draft v0)",
+  "description": "Draft. Not implemented by any firmware. Expect breaking changes before v1.",
+  "type": "object",
+  "required": ["v", "type", "id"],
+  "properties": {
+    "v": { "const": 0 },
+    "id": { "type": "string", "maxLength": 64 },
+    "type": {
+      "enum": ["hello", "identify", "configure", "acquire", "result", "error", "interlock", "cancel"]
+    },
+    "node_id": { "type": "string", "maxLength": 64 },
+    "hw_rev": { "type": "string", "maxLength": 32 },
+    "fw_version": { "type": "string", "maxLength": 32 },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["function"],
+        "properties": {
+          "function": { "enum": ["dc_voltage", "ac_voltage", "dc_current", "resistance", "continuity", "diode", "capacitance", "frequency", "waveform"] },
+          "channels": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "request_id": { "type": "string", "maxLength": 64 },
+    "function": { "type": "string" },
+    "range": { "type": "string", "maxLength": 16 },
+    "channel": { "type": "integer", "minimum": 0 },
+    "positive": { "type": "string", "maxLength": 32 },
+    "negative": { "type": "string", "maxLength": 32 },
+    "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 60000 },
+    "value": { "type": ["number", "null"] },
+    "unit": { "type": "string", "maxLength": 8 },
+    "display": { "type": "string", "maxLength": 32 },
+    "overload": { "type": "boolean" },
+    "raw": { "type": "object" },
+    "code": { "type": "string", "maxLength": 32 },
+    "message": { "type": "string", "maxLength": 256 },
+    "state": { "enum": ["safe", "unsafe"] },
+    "reason": { "type": "string", "maxLength": 256 }
+  },
+  "additionalProperties": false
+}
