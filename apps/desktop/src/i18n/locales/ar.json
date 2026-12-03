@@ -1,0 +1,52 @@
+{
+  "nav": {
+    "overview": "نظرة عامة",
+    "diagnostics": "التشخيص",
+    "sessions": "الجلسات",
+    "instruments": "أجهزة القياس",
+    "components": "مكتبة المكونات",
+    "reports": "التقارير",
+    "administration": "الإدارة",
+    "settings": "الإعدادات",
+    "workspace": "مساحة العمل",
+    "system": "النظام"
+  },
+  "common": {
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "create": "إنشاء",
+    "close": "إغلاق",
+    "retry": "إعادة المحاولة",
+    "refresh": "تحديث",
+    "search": "بحث",
+    "loading": "جارٍ التحميل",
+    "yes": "نعم",
+    "no": "لا",
+    "signOut": "تسجيل الخروج",
+    "simulated": "محاكاة"
+  },
+  "status": {
+    "CREATED": "منشأة",
+    "ANALYZING": "قيد التحليل",
+    "WAITING_FOR_TECHNICIAN": "بانتظار الفني",
+    "WAITING_FOR_MEASUREMENT": "بانتظار القياس",
+    "EXECUTING_TOOL": "تنفيذ أداة",
+    "REVIEWING_RESULTS": "مراجعة النتائج",
+    "PAUSED": "متوقفة مؤقتًا",
+    "COMPLETED": "مكتملة",
+    "INCONCLUSIVE": "غير حاسمة",
+    "FAILED": "فشلت",
+    "CANCELLED": "ملغاة"
+  },
+  "auth": {
+    "signInTitle": "تسجيل الدخول",
+    "username": "اسم المستخدم",
+    "password": "كلمة المرور",
+    "signIn": "دخول"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "language": "لغة الواجهة",
+    "theme": "السمة"
+  }
+}

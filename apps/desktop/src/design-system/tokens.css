@@ -1,0 +1,92 @@
+/*
+ * FixWithClicks design tokens.
+ * Themes are switched with data-theme="dark" | "light" on <html>.
+ * Tailwind utilities map to these variables in index.css (@theme inline).
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces: graphite, from deepest to most raised */
+  --canvas: #0e1013;
+  --surface: #15181c;
+  --raised: #1b1f24;
+  --inset: #0a0c0e;
+  --hover: #22272d;
+  --selected: #1d2a2b;
+
+  /* Lines */
+  --line: #252a31;
+  --line-strong: #343b44;
+
+  /* Text */
+  --text: #e4e7eb;
+  --text-2: #a2a9b3;
+  --text-3: #6d7681;
+  --text-inverse: #0e1013;
+
+  /* Accent: signal teal (primary actions, focus, active navigation) */
+  --accent: #36b3a8;
+  --accent-hover: #4cc4b9;
+  --accent-soft: #163331;
+  --accent-text: #04201d;
+
+  /* Status */
+  --ok: #4caf7d;
+  --ok-soft: #15291f;
+  --warn: #d9a03a;
+  --warn-soft: #2e2412;
+  --danger: #e0584f;
+  --danger-soft: #331816;
+  --info: #5b9bd5;
+  --info-soft: #14233a;
+
+  /* Probe colours (instrument convention) */
+  --probe-red: #e0584f;
+  --probe-black: #c8ccd2;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.4);
+  --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f2f3f5;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --inset: #eceef1;
+  --hover: #eef0f3;
+  --selected: #e2f2f0;
+
+  --line: #dde1e6;
+  --line-strong: #c6ccd3;
+
+  --text: #14171b;
+  --text-2: #48515b;
+  --text-3: #78818b;
+  --text-inverse: #ffffff;
+
+  --accent: #1d857c;
+  --accent-hover: #16726a;
+  --accent-soft: #dff1ef;
+  --accent-text: #ffffff;
+
+  --ok: #2f8a5c;
+  --ok-soft: #e3f3ea;
+  --warn: #a8710f;
+  --warn-soft: #fbf0dc;
+  --danger: #c23a32;
+  --danger-soft: #fbe6e4;
+  --info: #2f6fae;
+  --info-soft: #e3eef9;
+
+  --probe-red: #c23a32;
+  --probe-black: #1f2328;
+
+  --shadow-1: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-2: 0 10px 28px rgb(16 24 40 / 0.14), 0 1px 3px rgb(16 24 40 / 0.08);
+  --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+}
