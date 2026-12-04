@@ -28,9 +28,10 @@ sudo -u postgres createdb --owner fixwithclicks fixwithclicks
 cat >> /etc/fixwithclicks/api.env <<EOF
 FWC_ENVIRONMENT=production
 FWC_DATABASE_URL=postgresql+asyncpg://fixwithclicks:$DBPASS@127.0.0.1:5432/fixwithclicks
-FWC_CORS_ORIGINS=http://tauri.localhost,https://tauri.localhost,tauri://localhost
+FWC_CORS_ORIGINS=http://tauri.localhost,https://tauri.localhost,tauri://localhost,http://127.0.0.1:1420,http://localhost:1420
 FWC_LOG_JSON=true
 EOF
+# The two 1420 origins let `npm run tauri:dev:prod` (development build) reach this server; drop them if unused.
 chmod 600 /etc/fixwithclicks/api.env; unset DBPASS
 
 # 5. Service (port 8077 on 127.0.0.1 was free at inspection time)

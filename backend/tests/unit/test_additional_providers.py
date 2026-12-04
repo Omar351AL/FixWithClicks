@@ -83,7 +83,7 @@ async def test_openai_generate_request_shape_and_errors(monkeypatch: pytest.Monk
         seen["auth"] = request.headers.get("authorization")
         seen["body"] = json.loads(request.content)
         if "fail" in str(seen["body"]):
-            return httpx.Response(429, json={"error": {"message": "Rate limit reached"}})
+            return httpx.Response(429, headers={"Retry-After": "21"}, json={"error": {"message": "Rate limit reached"}})
         return httpx.Response(200, json={"model": "m", "choices": [
             {"finish_reason": "stop", "message": {"content": "Done"}}]})
 
@@ -108,6 +108,7 @@ async def test_openai_generate_request_shape_and_errors(monkeypatch: pytest.Monk
     with pytest.raises(ProviderError) as info:
         await provider.generate(req)
     assert info.value.kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT and info.value.retryable
+    assert info.value.retry_after_seconds == 21
     await provider.aclose()
 
 

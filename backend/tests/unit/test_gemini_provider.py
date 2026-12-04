@@ -99,3 +99,16 @@ def test_error_normalisation_and_redaction() -> None:
     assert provider._normalise(httpx.ReadTimeout("t")).kind is ProviderErrorKind.TIMEOUT
     leaked = provider._normalise(_api_error(400, "INVALID_ARGUMENT", "key fake-unit-test-gemini-key-0000 bad"))
     assert "fake-unit-test-gemini-key-0000" not in leaked.message
+
+
+def test_rate_limit_carries_retry_delay() -> None:
+    provider = GeminiProvider("fake-unit-test-gemini-key-0000")
+    body = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded. Please retry in 41.5s.",
+                      "details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure"},
+                                  {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"}]}}
+    err = provider._normalise(genai_errors.ClientError(429, body))
+    assert err.kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT and err.retry_after_seconds == 37
+    # Without RetryInfo the hint in the message is used; other errors carry none.
+    err = provider._normalise(_api_error(429, "RESOURCE_EXHAUSTED", "Please retry in 41.5s."))
+    assert err.retry_after_seconds == 41.5
+    assert provider._normalise(_api_error(400, "INVALID_ARGUMENT", "retry in 5s")).retry_after_seconds is None

@@ -30,6 +30,7 @@ from app.ai.providers.base import (
     ProviderErrorKind,
     ToolCall,
     Usage,
+    parse_retry_after,
 )
 from app.ai.providers.endpoint_security import ensure_public_endpoint, normalise_base_url
 from app.core.logging import redact_text, register_secret
@@ -180,7 +181,14 @@ class OpenAICompatibleProvider(AIProvider):
             message = "Endpoint answered with a redirect; configure the final URL"
         else:
             kind = ProviderErrorKind.UNKNOWN
-        return ProviderError(kind, f"{self._label} {code}: {message}", status_code=code)
+        retry_after = (
+            parse_retry_after(response.headers.get("retry-after"))
+            if kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT
+            else None
+        )
+        return ProviderError(
+            kind, f"{self._label} {code}: {message}", status_code=code, retry_after_seconds=retry_after
+        )
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         await ensure_public_endpoint(self.base_url, allow_private=self._allow_private)

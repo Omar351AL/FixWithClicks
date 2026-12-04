@@ -32,6 +32,7 @@ from app.ai.providers.base import (
     ProviderErrorKind,
     ToolCall,
     Usage,
+    parse_retry_after,
 )
 from app.core.logging import redact_text, register_secret
 
@@ -161,7 +162,17 @@ class ClaudeProvider(AIProvider):
         else:
             kind = ProviderErrorKind.UNKNOWN
         status = getattr(exc, "status_code", None)
-        return ProviderError(kind, f"Claude {status or ''} {message}".strip(), status_code=status)
+        retry_after = None
+        if kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT:
+            response = getattr(exc, "response", None)
+            headers = getattr(response, "headers", None)
+            retry_after = parse_retry_after(headers.get("retry-after")) if headers is not None else None
+        return ProviderError(
+            kind,
+            f"Claude {status or ''} {message}".strip(),
+            status_code=status,
+            retry_after_seconds=retry_after,
+        )
 
     # ------------------------------------------------------------------ operations
     async def generate(self, request: GenerationRequest) -> GenerationResponse:

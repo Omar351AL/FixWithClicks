@@ -51,6 +51,26 @@ logger = logging.getLogger(__name__)
 
 MAX_STEPS_PER_RUN = 500
 _MALFORMED_CALL_REASONS = {"MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL"}
+MAX_PROVIDER_WAIT_SECONDS = 90.0
+
+
+def retry_delay(err: ProviderError, attempt: int) -> float:
+    """Seconds to wait before retrying after ``err``; ``attempt`` counts from 0.
+
+    Rate limits get a long wait: free tiers allow only a few requests per minute, so
+    retrying after a second or two only burns the next request. The provider's own
+    hint (Retry-After, Gemini RetryInfo) is used when present.
+    """
+    backoff = float(min(2**attempt, 8))
+    if err.kind is not ProviderErrorKind.QUOTA_OR_RATE_LIMIT:
+        return backoff
+    if err.retry_after_seconds is not None:
+        wait = err.retry_after_seconds + 1.0
+    else:
+        wait = min(15.0 * 2**attempt, 60.0)
+    return min(max(wait, backoff), MAX_PROVIDER_WAIT_SECONDS)
+
+
 _MALFORMED_NUDGE = (
     "Your previous function call could not be parsed. Call the tool again with arguments that "
     "are valid JSON matching the tool's schema."
@@ -356,7 +376,7 @@ class DiagnosticOrchestrator:
                                   started=started, session_id=session_id, error=err)
                 if not err.retryable or attempt == attempts - 1:
                     raise err from None
-                await asyncio.sleep(min(2**attempt, 8))
+                await asyncio.sleep(retry_delay(err, attempt))
                 continue
             finally:
                 await provider.aclose()

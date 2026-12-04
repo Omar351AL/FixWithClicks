@@ -34,6 +34,8 @@ from app.ai.providers.base import (
     ProviderErrorKind,
     ToolCall,
     Usage,
+    parse_retry_after,
+    retry_after_from_text,
 )
 from app.core.logging import redact_text, register_secret
 
@@ -221,7 +223,12 @@ class GeminiProvider(AIProvider):
                 kind = ProviderErrorKind.INVALID_REQUEST
             else:
                 kind = ProviderErrorKind.UNKNOWN
-            return ProviderError(kind, f"Gemini {code} {status}: {raw}", status_code=code)
+            retry_after = None
+            if kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT:
+                retry_after = parse_retry_after(_find_retry_delay(exc.details)) or retry_after_from_text(raw)
+            return ProviderError(
+                kind, f"Gemini {code} {status}: {raw}", status_code=code, retry_after_seconds=retry_after
+            )
         if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
             return ProviderError(ProviderErrorKind.TIMEOUT, "Gemini request timed out")
         if isinstance(exc, httpx.HTTPError):
@@ -328,6 +335,25 @@ class GeminiProvider(AIProvider):
     async def aclose(self) -> None:
         with contextlib.suppress(Exception):  # best-effort cleanup
             await self._client.aio.aclose()
+
+
+def _find_retry_delay(obj: Any, depth: int = 0) -> Any:
+    """Return the first ``retryDelay`` value in a Gemini error body (google.rpc.RetryInfo)."""
+    if depth > 6:
+        return None
+    if isinstance(obj, dict):
+        if "retryDelay" in obj:
+            return obj["retryDelay"]
+        values: Any = obj.values()
+    elif isinstance(obj, list):
+        values = obj
+    else:
+        return None
+    for value in values:
+        found = _find_retry_delay(value, depth + 1)
+        if found is not None:
+            return found
+    return None
 
 
 def describe_schema_compatibility(schema: dict[str, Any]) -> list[str]:

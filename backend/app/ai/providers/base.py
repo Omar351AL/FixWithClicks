@@ -7,6 +7,7 @@ that the orchestrator validates and executes through the tool registry.
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -169,15 +170,45 @@ _RETRYABLE = {
 class ProviderError(Exception):
     """Normalised provider failure. ``message`` must be safe to display."""
 
-    def __init__(self, kind: ProviderErrorKind, message: str, *, status_code: int | None = None):
+    def __init__(
+        self,
+        kind: ProviderErrorKind,
+        message: str,
+        *,
+        status_code: int | None = None,
+        retry_after_seconds: float | None = None,
+    ):
         super().__init__(message)
         self.kind = kind
         self.message = message
         self.status_code = status_code
+        # Wait suggested by the provider (Retry-After header, Gemini RetryInfo), if any.
+        self.retry_after_seconds = retry_after_seconds
 
     @property
     def retryable(self) -> bool:
         return self.kind in _RETRYABLE
+
+
+_DURATION = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*s?\s*$")
+_RETRY_IN_TEXT = re.compile(r"retry in (\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+
+
+def parse_retry_after(value: object) -> float | None:
+    """Seconds from a Retry-After header or a protobuf duration such as ``"37s"``."""
+    if value is None:
+        return None
+    match = _DURATION.match(str(value))
+    if match is None:
+        return None
+    seconds = float(match.group(1))
+    return seconds if 0 <= seconds <= 3600 else None
+
+
+def retry_after_from_text(text: str) -> float | None:
+    """Seconds from messages such as "Please retry in 37.2s."."""
+    match = _RETRY_IN_TEXT.search(text or "")
+    return parse_retry_after(match.group(1)) if match else None
 
 
 class AIProvider(ABC):
