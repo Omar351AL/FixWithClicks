@@ -173,6 +173,12 @@ class GeminiProvider(AIProvider):
                 ProviderErrorKind.CONTENT_BLOCKED,
                 f"Request blocked by provider: {response.prompt_feedback.block_reason}",
             )
+        if finish_reason == "MAX_TOKENS" and not calls and not texts:
+            raise ProviderError(
+                ProviderErrorKind.CONFIGURATION,
+                "Gemini used the whole output-token limit (including thinking) without producing "
+                "an answer; increase 'Max output tokens' for this configuration (8192 or more)",
+            )
         um = response.usage_metadata
         usage = Usage(
             input_tokens=um.prompt_token_count if um else None,

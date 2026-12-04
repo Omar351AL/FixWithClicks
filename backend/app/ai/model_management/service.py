@@ -16,6 +16,7 @@ from app.ai.model_management.models import (
     ProviderCallLog,
 )
 from app.ai.providers.base import AIProvider, ProviderError, ProviderErrorKind, Usage
+from app.ai.providers.endpoint_security import ensure_public_endpoint, normalise_base_url
 from app.ai.providers.registry import PROVIDERS, create_provider
 from app.authentication.models import User
 from app.configuration import Settings
@@ -42,6 +43,7 @@ class ModelConfigurationCreate(BaseModel):
     timeout_seconds: int = Field(default=60, ge=5, le=600)
     max_retries: int = Field(default=2, ge=0, le=5)
     api_key: str | None = Field(default=None, min_length=8, max_length=512)
+    base_url: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=1000)
 
 
@@ -57,12 +59,13 @@ class ModelConfigurationUpdate(BaseModel):
     max_retries: int | None = Field(default=None, ge=0, le=5)
     api_key: str | None = Field(default=None, min_length=8, max_length=512)
     clear_api_key: bool = False
+    base_url: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=1000)
 
 
 _SNAPSHOT_FIELDS = (
     "provider", "display_name", "model_identifier", "enabled", "is_default", "capabilities",
-    "max_output_tokens", "temperature", "top_p", "timeout_seconds", "max_retries", "notes",
+    "max_output_tokens", "temperature", "top_p", "timeout_seconds", "max_retries", "notes", "base_url",
 )
 
 
@@ -85,6 +88,7 @@ def serialize_configuration(cfg: ModelConfiguration, *, admin: bool) -> dict[str
         "enabled": cfg.enabled,
         "is_default": cfg.is_default,
         "capabilities": cfg.capabilities,
+        "base_url": cfg.base_url,
     }
     if admin:
         data.update(
@@ -127,7 +131,22 @@ def _encrypt(cipher: CredentialCipher, api_key: str) -> tuple[str, str]:
         ) from exc
 
 
-async def _add_revision(db: AsyncSession, cfg: ModelConfiguration, change: str, user: User) -> None:
+async def _check_base_url(provider: str, base_url: str | None, settings: Settings) -> str | None:
+    """Validate the endpoint of providers that take one; other providers never store one."""
+    descriptor = PROVIDERS[provider]
+    if not descriptor.requires_base_url:
+        return None
+    if not base_url:
+        raise ValidationFailedError("A base URL is required for this provider")
+    try:
+        url = normalise_base_url(base_url, allow_private=settings.allow_private_provider_endpoints)
+        await ensure_public_endpoint(url, allow_private=settings.allow_private_provider_endpoints)
+    except ProviderError as exc:
+        raise ValidationFailedError(exc.message, code="invalid_endpoint") from exc
+    return url
+
+
+async def _add_revision(db: AsyncSession, cfg: ModelConfiguration, change: str, user: User | None) -> None:
     last = await db.scalar(
         select(func.max(ModelConfigurationRevision.revision)).where(
             ModelConfigurationRevision.configuration_id == cfg.id
@@ -138,8 +157,8 @@ async def _add_revision(db: AsyncSession, cfg: ModelConfiguration, change: str, 
             configuration_id=cfg.id,
             revision=(last or 0) + 1,
             change_type=change,
-            changed_by=user.id,
-            changed_by_username=user.username,
+            changed_by=user.id if user else None,
+            changed_by_username=user.username if user else "cli",
             snapshot=snapshot(cfg),
         )
     )
@@ -151,11 +170,17 @@ def _require_key_if_enabled(cfg: ModelConfiguration) -> None:
 
 
 async def create_configuration(
-    db: AsyncSession, body: ModelConfigurationCreate, *, user: User, settings: Settings,
+    db: AsyncSession, body: ModelConfigurationCreate, *, user: User | None, settings: Settings,
     cipher: CredentialCipher,
 ) -> ModelConfiguration:
     _validate_provider(body.provider, settings)
     descriptor = PROVIDERS[body.provider]
+    base_url = await _check_base_url(body.provider, body.base_url, settings)
+    temperature = body.temperature
+    if not descriptor.supports_sampling or (
+        "temperature" not in body.model_fields_set and body.provider != "gemini"
+    ):
+        temperature = None  # only send sampling parameters when explicitly chosen
     cfg = ModelConfiguration(
         provider=body.provider,
         display_name=body.display_name,
@@ -163,13 +188,14 @@ async def create_configuration(
         enabled=body.enabled,
         capabilities=body.capabilities or sorted(c.value for c in descriptor.capabilities),
         max_output_tokens=body.max_output_tokens,
-        temperature=body.temperature,
-        top_p=body.top_p,
+        temperature=temperature,
+        top_p=body.top_p if descriptor.supports_sampling else None,
+        base_url=base_url,
         timeout_seconds=body.timeout_seconds,
         max_retries=body.max_retries,
         notes=body.notes,
-        created_by=user.id,
-        updated_by=user.id,
+        created_by=user.id if user else None,
+        updated_by=user.id if user else None,
     )
     if body.api_key:
         cfg.api_key_ciphertext, cfg.api_key_hint = _encrypt(cipher, body.api_key)
@@ -186,16 +212,26 @@ async def create_configuration(
 
 
 async def update_configuration(
-    db: AsyncSession, cfg: ModelConfiguration, body: ModelConfigurationUpdate, *, user: User,
-    cipher: CredentialCipher,
+    db: AsyncSession, cfg: ModelConfiguration, body: ModelConfigurationUpdate, *, user: User | None,
+    cipher: CredentialCipher, settings: Settings,
 ) -> list[str]:
     changed: list[str] = []
+    nullable = {"temperature", "top_p", "notes"}
     for name in ("display_name", "model_identifier", "enabled", "capabilities", "max_output_tokens",
                  "temperature", "top_p", "timeout_seconds", "max_retries", "notes"):
         value = getattr(body, name)
-        if value is not None and value != getattr(cfg, name):
+        explicit_null = value is None and name in nullable and name in body.model_fields_set
+        if (value is not None or explicit_null) and value != getattr(cfg, name):
             setattr(cfg, name, value)
             changed.append(name)
+    if not PROVIDERS[cfg.provider].supports_sampling:
+        cfg.temperature = None
+        cfg.top_p = None
+    if "base_url" in body.model_fields_set:
+        url = await _check_base_url(cfg.provider, body.base_url, settings)
+        if url != cfg.base_url:
+            cfg.base_url = url
+            changed.append("base_url")
     if body.clear_api_key and cfg.api_key_ciphertext is not None:
         cfg.api_key_ciphertext = None
         cfg.api_key_hint = None
@@ -207,13 +243,13 @@ async def update_configuration(
         cfg.is_default = False
         changed.append("is_default")
     _require_key_if_enabled(cfg)
-    cfg.updated_by = user.id
+    cfg.updated_by = user.id if user else None
     if changed:
         await _add_revision(db, cfg, "updated", user)
     return changed
 
 
-async def set_default(db: AsyncSession, cfg: ModelConfiguration, user: User) -> None:
+async def set_default(db: AsyncSession, cfg: ModelConfiguration, user: User | None) -> None:
     if not cfg.enabled:
         raise ValidationFailedError("Only an enabled configuration can be the default")
     await db.execute(update(ModelConfiguration).values(is_default=False))
@@ -234,7 +270,9 @@ async def get_default_configuration(db: AsyncSession) -> ModelConfiguration | No
     )
 
 
-def build_provider(cfg: ModelConfiguration, cipher: CredentialCipher) -> AIProvider:
+def build_provider(
+    cfg: ModelConfiguration, cipher: CredentialCipher, *, allow_private_endpoints: bool = False
+) -> AIProvider:
     api_key = None
     if cfg.api_key_ciphertext:
         try:
@@ -244,7 +282,10 @@ def build_provider(cfg: ModelConfiguration, cipher: CredentialCipher) -> AIProvi
                 ProviderErrorKind.CONFIGURATION,
                 "The stored API key cannot be decrypted with the server's current keys",
             ) from exc
-    return create_provider(cfg.provider, api_key=api_key, timeout_seconds=cfg.timeout_seconds)
+    return create_provider(
+        cfg.provider, api_key=api_key, timeout_seconds=cfg.timeout_seconds, base_url=cfg.base_url,
+        allow_private_endpoints=allow_private_endpoints,
+    )
 
 
 def log_provider_call(

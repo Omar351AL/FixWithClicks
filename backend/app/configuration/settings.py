@@ -59,6 +59,8 @@ class Settings(BaseSettings):
 
     #: Allow administrators to configure the deterministic mock provider.
     allow_mock_provider: bool = True
+    #: Allow provider endpoints on private/loopback addresses (local development only).
+    allow_private_provider_endpoints: bool = False
 
     @field_validator("cors_origins", mode="before")
     @classmethod

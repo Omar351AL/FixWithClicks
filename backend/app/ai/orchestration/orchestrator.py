@@ -50,6 +50,11 @@ from app.sessions.timeline import SessionTimeline
 logger = logging.getLogger(__name__)
 
 MAX_STEPS_PER_RUN = 500
+_MALFORMED_CALL_REASONS = {"MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL"}
+_MALFORMED_NUDGE = (
+    "Your previous function call could not be parsed. Call the tool again with arguments that "
+    "are valid JSON matching the tool's schema."
+)
 _NUDGE = (
     "Continue the diagnosis by calling the appropriate tool. If you need information from the "
     "technician use request_board_information or request_confirmation; if you have reached a "
@@ -327,7 +332,10 @@ class DiagnosticOrchestrator:
         attempts = cfg.max_retries + 1
         for attempt in range(attempts):
             started = time.monotonic()
-            provider = build_provider(cfg, self.services.cipher)
+            provider = build_provider(
+                cfg, self.services.cipher,
+                allow_private_endpoints=self.services.settings.allow_private_provider_endpoints,
+            )
             try:
                 response = await asyncio.wait_for(
                     provider.generate(request), timeout=cfg.timeout_seconds + 5
@@ -406,11 +414,19 @@ class DiagnosticOrchestrator:
             set_status(session, SessionStatus.EXECUTING_TOOL)
         else:
             session.consecutive_text_turns += 1
+            malformed = (response.finish_reason or "").upper() in _MALFORMED_CALL_REASONS
+            if malformed:
+                timeline.record(
+                    session, "model.tool_call_malformed",
+                    f"The model produced a malformed tool call ({response.finish_reason})",
+                    payload={"finish_reason": response.finish_reason},
+                )
             if session.consecutive_text_turns >= policy.max_consecutive_text_turns:
                 set_status(session, SessionStatus.PAUSED, timeline,
                            "The model stopped using tools. Add a note or resume to continue.")
             else:
-                append_message(self.db, session, Message(role=MessageRole.USER, text=_NUDGE))
+                append_message(self.db, session, Message(
+                    role=MessageRole.USER, text=_MALFORMED_NUDGE if malformed else _NUDGE))
         await self._commit(timeline)
         return SessionStatus(session.status) in RUNNABLE
 

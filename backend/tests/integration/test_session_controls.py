@@ -59,7 +59,7 @@ def script(monkeypatch: pytest.MonkeyPatch) -> list[ScriptedProvider]:
         provider = ScriptedProvider(steps)
         holder.append(provider)
         monkeypatch.setattr("app.ai.model_management.service.create_provider",
-                            lambda kind, api_key, timeout_seconds: provider)
+                            lambda kind, **_kwargs: provider)
         return provider
 
     holder.append(install)  # type: ignore[arg-type]
@@ -243,7 +243,7 @@ async def test_provider_failure_marks_session_failed(
             raise ProviderError(ProviderErrorKind.AUTHENTICATION, "API key not valid")
 
     monkeypatch.setattr("app.ai.model_management.service.create_provider",
-                        lambda kind, api_key, timeout_seconds: Broken([]))
+                        lambda kind, **_kwargs: Broken([]))
     s = await create_simulated_session(client, technician.headers, "RB4-S01")
     await client.post(f"/sessions/{s['id']}/start", headers=technician.headers)
     await wait(services, s["id"])

@@ -39,6 +39,7 @@ class DiscoverBody(BaseModel):
     provider: str = Field(min_length=2, max_length=32)
     configuration_id: uuid.UUID | None = None
     api_key: str | None = Field(default=None, min_length=8, max_length=512)
+    base_url: str | None = Field(default=None, max_length=300)
 
 
 async def _get(db: AsyncSession, cfg_id: uuid.UUID) -> ModelConfiguration:
@@ -103,7 +104,9 @@ async def update_configuration(
     services: AppServices = Depends(get_services),
 ) -> dict[str, Any]:
     cfg = await _get(db, cfg_id)
-    changed = await service.update_configuration(db, cfg, body, user=admin, cipher=services.cipher)
+    changed = await service.update_configuration(
+        db, cfg, body, user=admin, cipher=services.cipher, settings=services.settings
+    )
     record_audit(db, action="ai.model_configuration_updated", actor=admin,
                  target_type="model_configuration", target_id=str(cfg.id),
                  ip_address=client_ip(request), details={"changed": changed})
@@ -148,7 +151,10 @@ async def test_configuration(
     started = time.monotonic()
     provider: AIProvider | None = None
     try:
-        provider = service.build_provider(cfg, services.cipher)
+        provider = service.build_provider(
+            cfg, services.cipher,
+            allow_private_endpoints=services.settings.allow_private_provider_endpoints,
+        )
         result = await provider.test_connection(cfg.model_identifier, generate=body.generate)
         ok, message, usage, error = result.ok, result.message, result.usage, None
     except ProviderError as exc:
@@ -184,12 +190,21 @@ async def discover_models(
     if descriptor is None or not descriptor.implemented:
         raise ValidationFailedError("Provider is not implemented")
     provider: AIProvider
-    if body.configuration_id:
-        provider = service.build_provider(await _get(db, body.configuration_id), services.cipher)
-    else:
-        if descriptor.requires_api_key and not body.api_key:
-            raise ValidationFailedError("An API key or an existing configuration is required")
-        provider = create_provider(body.provider, api_key=body.api_key, timeout_seconds=30)
+    allow_private = services.settings.allow_private_provider_endpoints
+    try:
+        if body.configuration_id:
+            provider = service.build_provider(
+                await _get(db, body.configuration_id), services.cipher, allow_private_endpoints=allow_private
+            )
+        else:
+            if descriptor.requires_api_key and not body.api_key:
+                raise ValidationFailedError("An API key or an existing configuration is required")
+            provider = create_provider(
+                body.provider, api_key=body.api_key, timeout_seconds=30, base_url=body.base_url,
+                allow_private_endpoints=allow_private,
+            )
+    except ProviderError as exc:
+        return {"ok": False, "message": exc.message, "models": []}
     try:
         models = await provider.list_models()
     except ProviderError as exc:

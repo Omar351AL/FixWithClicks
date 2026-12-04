@@ -112,7 +112,7 @@ async def test_model_configuration_lifecycle_and_secret_protection(
         assert services.cipher.decrypt(row.api_key_ciphertext) == key
 
     unimplemented = await client.post("/admin/model-configurations", headers=admin.headers, json={
-        "provider": "anthropic", "display_name": "Claude", "model_identifier": "x", "api_key": "k" * 20})
+        "provider": "watson", "display_name": "Unknown", "model_identifier": "x", "api_key": "k" * 20})
     assert unimplemented.status_code == 422
 
     mock = await client.post("/admin/model-configurations", headers=admin.headers, json={
@@ -147,7 +147,7 @@ async def test_policy_and_catalog(client: httpx.AsyncClient, admin: Actor, techn
     assert (await client.put("/admin/policy", headers=admin.headers, json=bad)).status_code == 422
     providers = (await client.get("/ai/providers", headers=technician.headers)).json()
     status = {p["kind"]: p["implemented"] for p in providers}
-    assert status["gemini"] and status["mock"] and not status["anthropic"] and not status["openai"]
+    assert all(status[k] for k in ("gemini", "mock", "anthropic", "openai", "openai_compatible"))
     scenarios = (await client.get("/simulator/scenarios", headers=technician.headers)).json()
     assert len(scenarios) == 8 and all("faults" not in s for s in scenarios)
     instruments = (await client.get("/instruments", headers=technician.headers)).json()
