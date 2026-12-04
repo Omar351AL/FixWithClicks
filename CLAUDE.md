@@ -63,7 +63,7 @@ npm run tauri:build     # NSIS + MSI installers
 
 ## Deployment
 
-Target server: the one reached by the `ems` PowerShell alias (confirmed by the owner). It is shared with other production projects and has no Docker; its projects run as systemd services behind nginx with a shared PostgreSQL 16. Use the native deployment in `infrastructure/deployment/native` (own user, venv, database role and database, nginx site). Inspect read-only first; never modify other services, DNS, firewall or shared proxy configuration without approval. The full hostname for the `fixwithclicks` subdomain is still to be confirmed. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Production API: `https://fixwithclicks.omaralabed.com/api/v1`, deployed natively (systemd + nginx + PostgreSQL) with the steps in `infrastructure/deployment/native`. The host is shared with other production services: never modify other services, databases, nginx sites, DNS or firewall rules; restart only `fixwithclicks-api` and reload (never restart) nginx after `nginx -t`. Server access details are private to the owner and must not be written into this repository. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Current priorities
 

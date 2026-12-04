@@ -1,6 +1,6 @@
 # Native deployment (systemd + existing nginx + existing PostgreSQL)
 
-For hosts without Docker where other projects already run as systemd services behind nginx, like the `ems` server (Ubuntu 24.04, Python 3.12.3, PostgreSQL 16, nginx, certbot; inspected read-only on 2026-11-28). FixWithClicks gets its own system user, directory, virtual environment, database role and database, and a dedicated nginx site. Nothing else on the server is changed.
+For hosts without Docker where other projects already run as systemd services behind nginx with a shared PostgreSQL cluster (this is how production runs; requirements: Python 3.12, PostgreSQL 16, nginx, certbot). FixWithClicks gets its own system user, directory, virtual environment, database role and database, and a dedicated nginx site. Nothing else on the server is changed.
 
 **Every step below modifies the shared server and must be approved by the owner before it is run.** Steps 6-7 touch the shared nginx and require the confirmed hostname.
 

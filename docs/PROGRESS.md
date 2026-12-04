@@ -42,7 +42,7 @@ Results labelled "mock" or "simulated" are not evidence of AI diagnostic quality
 1. Push the commits to GitHub (commit author set to the owner's GitHub no-reply address; confirm before pushing).
 2. Build and smoke-test the Windows installers (`npm run tauri:build`; downloads NSIS and WiX tooling during bundling).
 3. Verify Gemini with the owner's key: opt-in live test, then a full simulated session and an evaluation run over the 8 scenarios.
-4. Deploy the backend to the `ems` server (native option) once the hostname is known and the steps are approved.
+4. Production deployment: done 2026-12-03 (native systemd + nginx + PostgreSQL); see DEPLOYMENT.md.
 5. Complete the Arabic translation and RTL review.
 6. UI end-to-end automation; MCP adapter; hardware bridge (Phase 3).
 
@@ -70,7 +70,7 @@ None open. Fixed during this milestone: refresh-token theft detection triggered 
 
 ## Important decisions
 
-See [decisions/](decisions/README.md): modular monolith (0001), Tauri 2 + React with TypeScript 6 (0002), FastAPI + PostgreSQL + Alembic (0003), provider-neutral AI with Gemini first (0004), deterministic state machine (0005), netlist-based simulator with hidden faults (0006), credential and token handling (0007), npm scripts without shims because of `&` in the path (0008). Deployment: native systemd option recommended for the `ems` server because it has no Docker and its projects run natively.
+See [decisions/](decisions/README.md): modular monolith (0001), Tauri 2 + React with TypeScript 6 (0002), FastAPI + PostgreSQL + Alembic (0003), provider-neutral AI with Gemini first (0004), deterministic state machine (0005), netlist-based simulator with hidden faults (0006), credential and token handling (0007), npm scripts without shims because of `&` in the path (0008). Deployment: native systemd option, because the production host has no Docker and its services run natively.
 
 ## Deployment status
 

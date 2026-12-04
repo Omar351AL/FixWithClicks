@@ -14,7 +14,7 @@
 ## Near-term backlog
 
 1. Verify Gemini end to end with the owner's key (opt-in live test, then a full simulated session).
-2. Deploy the backend to the `ems` server once the hostname is confirmed and the reverse-proxy change is approved.
+2. Keep the production deployment updated and monitored (deployed 2026-12-03).
 3. UI end-to-end automation (Tauri WebDriver or Playwright against the web build).
 4. Complete the Arabic translation and RTL review.
 5. MCP adapter (read-only session and registry tools first).

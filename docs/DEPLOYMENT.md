@@ -4,15 +4,9 @@ The server hosts only the backend API (and its database). There is no public web
 
 ## Target
 
-- Server: the host reached by the owner's `ems` PowerShell alias (confirmed by the owner on 2026-11-27). The original specification listed a different IP; the `ems` host was chosen.
-- DNS: an `A` record with label `fixwithclicks` and TTL 14400 is intended. **The full domain name has not been provided**, so HTTPS cannot be configured yet.
-- The server is shared with other production projects. Everything FixWithClicks creates is prefixed `fixwithclicks` and isolated (own directory, Compose project, network, volume, database credentials).
-
-## Server inspection (read-only, 2026-11-28)
-
-Ubuntu 24.04.3, 4 CPUs, 7.8 GiB RAM, 130 GB free disk. **Docker is not installed.** Existing projects run as systemd services (e.g. `ems-backend`, `generatormonitor`, `omarhub`, pm2-managed Node apps) behind **nginx** (ports 80/443, about ten sites in `sites-enabled`) with a shared **PostgreSQL 16.15** on 127.0.0.1:5432. Python 3.12.3 and certbot 2.9.0 are present. Port 8077 on 127.0.0.1 was free.
-
-Because of this, the **native deployment** ([infrastructure/deployment/native](../infrastructure/deployment/native/README.md)) is the recommended option for this server: it follows the existing conventions and needs no new system daemon. The Docker Compose stack remains available for hosts with Docker (installing Docker on the shared server would itself need approval).
+- Production API: `https://fixwithclicks.omaralabed.com/api/v1` (backend only; there is no website).
+- Host: a Linux server shared with other production services. Access details are kept privately by the owner and are deliberately not documented in this public repository.
+- The host has no Docker; its services run under systemd behind nginx with a shared PostgreSQL 16 cluster. FixWithClicks therefore uses the **native deployment** ([infrastructure/deployment/native](../infrastructure/deployment/native/README.md)): its own system user, directory, virtual environment, database role and database, systemd service and nginx site. Nothing belonging to other services is modified. The Docker Compose stack remains available for hosts with Docker.
 
 ## Artefacts
 
@@ -49,4 +43,4 @@ Because of this, the **native deployment** ([infrastructure/deployment/native](.
 
 ## Status
 
-Not deployed. Waiting for (1) the full hostname for the `fixwithclicks` record and (2) the owner's approval to create the user, database, service and nginx site on the shared server. Docker is not installed on the development machine either, so the image has not been built locally; CI tests the Python package.
+Deployed natively on 2026-12-03 (see [PROGRESS.md](PROGRESS.md) for verification results). The Docker image has not been built (no Docker on the server or the development machine); CI tests the Python package.
