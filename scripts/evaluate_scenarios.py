@@ -2,9 +2,9 @@
 
 The script acts as the technician through the public HTTP API: it creates one simulated
 session per scenario, starts it, answers every technician request with the default
-answer (confirm probe placements and actions, accept the conclusion) and records what
-the model did. Expected outcomes live only here and in the backend test-suite; they are
-never sent to the model or the API.
+answer (confirm probe placements and actions, decline yes/no questions it cannot observe,
+accept the conclusion) and records what the model did. Expected outcomes live only here
+and in the backend test-suite; they are never sent to the model or the API.
 
 Credentials come from a JSON file ``{"username": ..., "password": ...}`` (keep it
 readable by root only) or from FWC_EVAL_USERNAME / FWC_EVAL_PASSWORD.
@@ -100,7 +100,15 @@ def default_answer(request: dict[str, Any]) -> dict[str, Any]:
     if kind == "review_conclusion":
         return {"action": "accept"}
     if kind == "confirmation":
-        return {"action": "answer", "answer": True}
+        # The scripted technician cannot observe anything beyond the instruments, so it
+        # must not invent facts (answering "yes" misled the model in RB4-S03).
+        return {
+            "action": "decline",
+            "note": (
+                "I cannot check that on this bench; only the board, its connectors "
+                "and the meter are available."
+            ),
+        }
     if kind == "text_input":
         return {"action": "submit", "text": "Not available on this bench."}
     if kind == "verification":

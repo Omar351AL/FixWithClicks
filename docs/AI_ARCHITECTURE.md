@@ -18,6 +18,8 @@
 
 Model identifiers are never hard-coded: "Discover models" lists those available to the key, and the administrator chooses. Every adapter disables SDK-level retries (the orchestrator applies policy) and maps provider errors to the normalised kinds. Malformed tool calls (invalid JSON arguments, Gemini `MALFORMED_FUNCTION_CALL`) are reported back to the model as invalid-argument results or a corrective note instead of failing the session.
 
+Retries: transient errors back off 1, 2, 4, 8 s. Rate limits wait for the provider's own hint (Gemini `RetryInfo` or "retry in N s", `Retry-After` for Claude and OpenAI-style endpoints), or 15/30/60 s without one, capped at 90 s, because free tiers allow only a few requests per minute. Daily quotas (Gemini "requests per day", reset at midnight Pacific time) are not retried: the session fails with a clear reason and can be resumed later, or a configured fallback model with its own quota takes over.
+
 ### Endpoint security (custom base URLs)
 
 `endpoint_security.py` accepts a base URL only if it is `https` (no credentials, query or fragment) and every address it resolves to is public; loopback, private, link-local, multicast and reserved ranges are refused, and redirects are not followed. Local endpoints such as Ollama require `FWC_ALLOW_PRIVATE_PROVIDER_ENDPOINTS=true` (off by default and intended for single-user local installs only).
