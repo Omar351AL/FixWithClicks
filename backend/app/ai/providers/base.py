@@ -177,6 +177,7 @@ class ProviderError(Exception):
         *,
         status_code: int | None = None,
         retry_after_seconds: float | None = None,
+        retryable: bool | None = None,
     ):
         super().__init__(message)
         self.kind = kind
@@ -184,10 +185,12 @@ class ProviderError(Exception):
         self.status_code = status_code
         # Wait suggested by the provider (Retry-After header, Gemini RetryInfo), if any.
         self.retry_after_seconds = retry_after_seconds
+        # Explicit override, e.g. a daily quota that no short wait can clear.
+        self._retryable = retryable
 
     @property
     def retryable(self) -> bool:
-        return self.kind in _RETRYABLE
+        return self.kind in _RETRYABLE if self._retryable is None else self._retryable
 
 
 _DURATION = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*s?\s*$")
@@ -203,6 +206,12 @@ def parse_retry_after(value: object) -> float | None:
         return None
     seconds = float(match.group(1))
     return seconds if 0 <= seconds <= 3600 else None
+
+
+def is_daily_quota(text: str) -> bool:
+    """True for quota messages about a per-day limit (retrying within minutes cannot help)."""
+    lowered = (text or "").lower()
+    return "per day" in lowered or "perday" in lowered or "daily" in lowered
 
 
 def retry_after_from_text(text: str) -> float | None:

@@ -112,3 +112,14 @@ def test_rate_limit_carries_retry_delay() -> None:
     err = provider._normalise(_api_error(429, "RESOURCE_EXHAUSTED", "Please retry in 41.5s."))
     assert err.retry_after_seconds == 41.5
     assert provider._normalise(_api_error(400, "INVALID_ARGUMENT", "retry in 5s")).retry_after_seconds is None
+
+
+def test_daily_quota_is_not_retried() -> None:
+    provider = GeminiProvider("fake-unit-test-gemini-key-0000")
+    message = ("You exceeded your current quota. * Quota exceeded for metric: generate_content_free_tier_requests, "
+               "limit: 20, model: m, description: Generate content requests per day limit exceeded on Free Tier.")
+    err = provider._normalise(_api_error(429, "RESOURCE_EXHAUSTED", message))
+    assert err.kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT and not err.retryable
+    assert err.message.startswith("Gemini 429 RESOURCE_EXHAUSTED: Daily free-tier request limit reached")
+    per_minute = message.replace("per day", "per minute")
+    assert provider._normalise(_api_error(429, "RESOURCE_EXHAUSTED", per_minute)).retryable

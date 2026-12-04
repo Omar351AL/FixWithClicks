@@ -336,7 +336,9 @@ class DiagnosticOrchestrator:
         try:
             return await self._call_with_retries(session_id, cfg, request), cfg
         except ProviderError as err:
-            if not (err.retryable and policy.allow_provider_fallback
+            # A fallback model has its own quota, so quota errors qualify even when not retryable.
+            if not ((err.retryable or err.kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT)
+                    and policy.allow_provider_fallback
                     and policy.fallback_model_configuration_id
                     and policy.fallback_model_configuration_id != cfg.id):
                 raise

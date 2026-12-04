@@ -34,6 +34,7 @@ from app.ai.providers.base import (
     ProviderErrorKind,
     ToolCall,
     Usage,
+    is_daily_quota,
     parse_retry_after,
     retry_after_from_text,
 )
@@ -224,10 +225,18 @@ class GeminiProvider(AIProvider):
             else:
                 kind = ProviderErrorKind.UNKNOWN
             retry_after = None
+            retryable = None
             if kind is ProviderErrorKind.QUOTA_OR_RATE_LIMIT:
                 retry_after = parse_retry_after(_find_retry_delay(exc.details)) or retry_after_from_text(raw)
+                if is_daily_quota(raw):
+                    retryable = False  # resets at midnight Pacific time; waiting minutes cannot help
+                    raw = "Daily free-tier request limit reached for this model. " + raw
             return ProviderError(
-                kind, f"Gemini {code} {status}: {raw}", status_code=code, retry_after_seconds=retry_after
+                kind,
+                f"Gemini {code} {status}: {raw}",
+                status_code=code,
+                retry_after_seconds=retry_after,
+                retryable=retryable,
             )
         if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
             return ProviderError(ProviderErrorKind.TIMEOUT, "Gemini request timed out")

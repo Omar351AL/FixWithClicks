@@ -122,6 +122,12 @@ def judge(expected_fault: str | None, outcome: str | None, components: list[str]
     return "incorrect"
 
 
+def daily_quota(reason: str | None) -> bool:
+    """True when the session failed on a per-day quota (the rest of the run cannot succeed today)."""
+    text = (reason or "").lower()
+    return "quota" in text and ("per day" in text or "daily" in text)
+
+
 def run_scenario(
     client: Client,
     scenario: dict[str, Any],
@@ -156,7 +162,11 @@ def run_scenario(
             break
         if status == "FAILED":
             reason = detail["session"]["status_reason"] or ""
-            if "quota" in reason.lower() and res.resumes_after_quota < max_quota_resumes:
+            if (
+                "quota" in reason.lower()
+                and not daily_quota(reason)
+                and res.resumes_after_quota < max_quota_resumes
+            ):
                 res.resumes_after_quota += 1
                 time.sleep(65)
                 client.call("POST", f"/sessions/{res.session_id}/resume")
@@ -260,6 +270,9 @@ def main() -> int:
             flush=True,
         )
         Path(args.out).write_text(json.dumps([asdict(x) for x in results], indent=2))
+        if daily_quota(r.status_reason):
+            print("Daily provider quota exhausted; remaining scenarios not run.", flush=True)
+            break
 
     verdicts = Counter(r.verdict for r in results)
     print("\nSummary:", dict(verdicts))
