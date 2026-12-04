@@ -141,5 +141,5 @@ export function useAddNote(sessionId: string) {
   });
 }
 
-export const discoverModels = (body: { provider: string; api_key?: string; configuration_id?: string }) =>
+export const discoverModels = (body: { provider: string; api_key?: string; base_url?: string; configuration_id?: string }) =>
   api<{ ok: boolean; message: string; models: DiscoveredModel[] }>("/admin/model-discovery", { method: "POST", body });

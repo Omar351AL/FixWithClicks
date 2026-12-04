@@ -8,7 +8,9 @@ import { persist } from "zustand/middleware";
 export type ThemePreference = "system" | "dark" | "light";
 export type Language = "en" | "ar";
 
+/** Backend chosen at build time: local in development mode, the deployed server in production mode. */
 export const DEFAULT_BACKEND_URL = import.meta.env.VITE_FWC_BACKEND_URL ?? "http://127.0.0.1:8000";
+export const ENVIRONMENT_LABEL: string = import.meta.env.VITE_FWC_ENVIRONMENT_LABEL ?? import.meta.env.MODE;
 
 interface Preferences {
   backendUrl: string;
@@ -33,7 +35,8 @@ export const usePreferences = create<Preferences>()(
       setLanguage: (language) => set({ language }),
       setDefaultInstructionLanguage: (defaultInstructionLanguage) => set({ defaultInstructionLanguage }),
     }),
-    { name: "fwc.preferences", version: 1 },
+    // Separate storage per build mode so local and production settings never mix.
+    { name: `fwc.preferences.${import.meta.env.MODE}`, version: 1 },
   ),
 );
 

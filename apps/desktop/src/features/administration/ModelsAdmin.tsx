@@ -122,7 +122,16 @@ export function ModelsAdmin() {
                   </div>
                 ),
               },
-              { key: "model", header: "Model", cell: (m) => <span className="font-mono text-xs">{m.model_identifier}</span> },
+              {
+                key: "model",
+                header: "Model",
+                cell: (m) => (
+                  <div>
+                    <div className="font-mono text-xs">{m.model_identifier}</div>
+                    {m.base_url && <div className="font-mono text-2xs text-text-3">{m.base_url}</div>}
+                  </div>
+                ),
+              },
               {
                 key: "key",
                 header: "Credential",

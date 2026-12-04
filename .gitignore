@@ -8,6 +8,9 @@
 .env.*
 !.env.example
 !**/.env.example
+# Public build-mode settings of the desktop app (no secrets).
+!apps/desktop/.env.development
+!apps/desktop/.env.production
 *.pem
 *.key
 *.p12

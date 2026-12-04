@@ -262,6 +262,9 @@ export interface ProviderDescriptor {
   display_name: string;
   implemented: boolean;
   requires_api_key: boolean;
+  requires_base_url: boolean;
+  base_url_presets: { label: string; base_url: string }[];
+  supports_sampling: boolean;
   capabilities: string[];
   notes: string;
   default_model_hint: string | null;
@@ -276,6 +279,7 @@ export interface ModelConfiguration {
   enabled: boolean;
   is_default: boolean;
   capabilities: string[];
+  base_url: string | null;
   max_output_tokens?: number;
   temperature?: number | null;
   top_p?: number | null;

@@ -7,6 +7,7 @@
   "scripts": {
     "//": "Tools are invoked through node directly: npm's .cmd shims break on Windows paths containing '&'.",
     "dev": "node node_modules/vite/bin/vite.js",
+    "dev:prod": "node node_modules/vite/bin/vite.js --mode production",
     "build": "node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build",
     "preview": "node node_modules/vite/bin/vite.js preview",
     "typecheck": "node node_modules/typescript/bin/tsc -b",
@@ -15,6 +16,7 @@
     "test:watch": "node node_modules/vitest/vitest.mjs",
     "tauri": "node node_modules/@tauri-apps/cli/tauri.js",
     "tauri:dev": "node node_modules/@tauri-apps/cli/tauri.js dev",
+    "tauri:dev:prod": "node node_modules/@tauri-apps/cli/tauri.js dev --config src-tauri/tauri.production-backend.conf.json",
     "tauri:build": "node node_modules/@tauri-apps/cli/tauri.js build"
   },
   "dependencies": {

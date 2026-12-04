@@ -32,13 +32,25 @@ interface Draft {
   max_retries: string;
   api_key: string;
   clear_api_key: boolean;
+  base_url: string;
   notes: string;
 }
 
 const MODEL_ID = /^[A-Za-z0-9._\-/:]{1,160}$/;
 
-export function validateModelDraft(d: Draft, editing: boolean, requiresKey: boolean, hasKey: boolean) {
+/** Client-side check only; the server enforces HTTPS and refuses private addresses. */
+export function isEndpointUrl(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    return (url.protocol === "https:" || url.protocol === "http:") && !!url.hostname && !url.search && !url.username;
+  } catch {
+    return false;
+  }
+}
+
+export function validateModelDraft(d: Draft, editing: boolean, requiresKey: boolean, hasKey: boolean, requiresBaseUrl = false) {
   const errors: Partial<Record<keyof Draft, string>> = {};
+  if (requiresBaseUrl && !isEndpointUrl(d.base_url)) errors.base_url = "Enter the endpoint URL, e.g. https://api.example.com/v1";
   if (!d.display_name.trim()) errors.display_name = "Required";
   if (!MODEL_ID.test(d.model_identifier.trim())) errors.model_identifier = "Letters, digits and . _ - / : only";
   const tokens = Number(d.max_output_tokens);
@@ -73,12 +85,13 @@ function initialDraft(existing: ModelConfiguration | null): Draft {
     display_name: existing?.display_name ?? "",
     model_identifier: existing?.model_identifier ?? "",
     enabled: existing?.enabled ?? true,
-    max_output_tokens: String(existing?.max_output_tokens ?? 4096),
-    temperature: existing?.temperature === null || existing?.temperature === undefined ? "0.2" : String(existing.temperature),
+    max_output_tokens: String(existing?.max_output_tokens ?? 8192),
+    temperature: existing ? (existing.temperature === null || existing.temperature === undefined ? "" : String(existing.temperature)) : "0.2",
     timeout_seconds: String(existing?.timeout_seconds ?? 60),
     max_retries: String(existing?.max_retries ?? 2),
     api_key: "",
     clear_api_key: false,
+    base_url: existing?.base_url ?? "",
     notes: existing?.notes ?? "",
   };
 }
@@ -96,7 +109,9 @@ function ModelConfigurationDialogContent({ onClose, existing }: { onClose: () =>
   if (!draft) return null;
   const descriptor = providers.data?.find((p) => p.kind === draft.provider);
   const requiresKey = descriptor?.requires_api_key ?? true;
-  const errors = validateModelDraft(draft, !!existing, requiresKey, !!existing?.has_api_key);
+  const requiresBaseUrl = descriptor?.requires_base_url ?? false;
+  const supportsSampling = descriptor?.supports_sampling ?? true;
+  const errors = validateModelDraft(draft, !!existing, requiresKey, !!existing?.has_api_key, requiresBaseUrl);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
   const err = (k: keyof Draft) => (touched ? (errors[k] ?? null) : null);
 
@@ -106,6 +121,7 @@ function ModelConfigurationDialogContent({ onClose, existing }: { onClose: () =>
       const result = await discoverModels({
         provider: draft.provider,
         api_key: draft.api_key || undefined,
+        base_url: requiresBaseUrl ? draft.base_url.trim() || undefined : undefined,
         configuration_id: !draft.api_key && existing ? existing.id : undefined,
       });
       if (!result.ok) toast.error("Model discovery failed", result.message);
@@ -127,7 +143,8 @@ function ModelConfigurationDialogContent({ onClose, existing }: { onClose: () =>
       model_identifier: draft.model_identifier.trim(),
       enabled: draft.enabled,
       max_output_tokens: Number(draft.max_output_tokens),
-      temperature: draft.temperature === "" ? null : Number(draft.temperature),
+      temperature: !supportsSampling || draft.temperature === "" ? null : Number(draft.temperature),
+      ...(requiresBaseUrl ? { base_url: draft.base_url.trim() } : {}),
       timeout_seconds: Number(draft.timeout_seconds),
       max_retries: Number(draft.max_retries),
       notes: draft.notes.trim() || null,
@@ -185,6 +202,39 @@ function ModelConfigurationDialogContent({ onClose, existing }: { onClose: () =>
           )}
         </Field>
         {descriptor && <Callout tone="info" className="col-span-2" title={descriptor.notes} />}
+        {requiresBaseUrl && (
+          <Field
+            label="API endpoint (base URL)"
+            className="col-span-2"
+            error={err("base_url")}
+            hint="The address before /chat/completions. Must be HTTPS; private and local addresses are refused by the server unless explicitly allowed."
+          >
+            {(p) => (
+              <div className="flex gap-1.5">
+                <Input {...p} mono placeholder="https://api.example.com/v1" value={draft.base_url} onChange={(e) => set("base_url", e.target.value)} />
+                <Select
+                  aria-label="Endpoint presets"
+                  className="w-48"
+                  value=""
+                  onChange={(e) => {
+                    const preset = descriptor?.base_url_presets.find((x) => x.base_url === e.target.value);
+                    if (preset) {
+                      set("base_url", preset.base_url);
+                      if (!draft.display_name) set("display_name", preset.label);
+                    }
+                  }}
+                >
+                  <option value="">Presets...</option>
+                  {(descriptor?.base_url_presets ?? []).map((x) => (
+                    <option key={x.base_url} value={x.base_url}>
+                      {x.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+          </Field>
+        )}
         <Field label="Display name" required error={err("display_name")}>
           {(p) => <Input {...p} value={draft.display_name} onChange={(e) => set("display_name", e.target.value)} />}
         </Field>
@@ -262,9 +312,13 @@ function ModelConfigurationDialogContent({ onClose, existing }: { onClose: () =>
         <Field label="Max output tokens" error={err("max_output_tokens")}>
           {(p) => <Input {...p} mono inputMode="numeric" value={draft.max_output_tokens} onChange={(e) => set("max_output_tokens", e.target.value)} />}
         </Field>
-        <Field label="Temperature" error={err("temperature")} hint="Empty = provider default">
+        {supportsSampling ? (
+          <Field label="Temperature" error={err("temperature")} hint="Empty = provider default (recommended for reasoning models)">
           {(p) => <Input {...p} mono inputMode="decimal" value={draft.temperature} onChange={(e) => set("temperature", e.target.value)} />}
         </Field>
+        ) : (
+          <p className="self-end pb-2 text-xs text-text-3">This provider does not use sampling parameters.</p>
+        )}
         <Field label="Request timeout (s)" error={err("timeout_seconds")}>
           {(p) => <Input {...p} mono inputMode="numeric" value={draft.timeout_seconds} onChange={(e) => set("timeout_seconds", e.target.value)} />}
         </Field>

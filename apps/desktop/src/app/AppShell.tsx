@@ -18,7 +18,7 @@ import { NavLink, Outlet, useMatch } from "react-router";
 import { BrandMark } from "@/components/domain";
 import { cx, IconButton } from "@/design-system";
 import { isAdministrator, useAuth } from "@/services/auth-store";
-import { resolveTheme, usePreferences } from "@/services/preferences";
+import { ENVIRONMENT_LABEL, resolveTheme, usePreferences } from "@/services/preferences";
 import { useSystemStatus } from "@/services/queries";
 import { api } from "@/services/api-client";
 
@@ -52,6 +52,7 @@ export function AppShell() {
   const refreshToken = useAuth((s) => s.refreshToken);
   const signOut = useAuth((s) => s.signOut);
   const theme = usePreferences((s) => s.theme);
+  const backendUrl = usePreferences((s) => s.backendUrl);
   const setTheme = usePreferences((s) => s.setTheme);
   const status = useSystemStatus();
   const inWorkspace = useMatch("/sessions/:id");
@@ -115,12 +116,11 @@ export function AppShell() {
               <span className={cx("h-2 w-2 rounded-full", status.isError ? "bg-danger" : "bg-ok")} />
               {status.isError ? t("connection.offline") : t("connection.online")}
             </span>
-            {status.data && (
-              <>
-                <span className="text-line-strong">|</span>
-                <span className="font-mono text-2xs text-text-3">API {status.data.version}</span>
-              </>
-            )}
+            <span className="text-line-strong">|</span>
+            <span className="font-mono text-2xs text-text-3" title={backendUrl}>
+              {ENVIRONMENT_LABEL} - {backendUrl.replace(/^https?:\/\//, "")}
+            </span>
+            {status.data && <span className="font-mono text-2xs text-text-3">API {status.data.version}</span>}
           </div>
           <div className="flex items-center gap-2 text-xs text-text-2">
             <Boxes size={14} className="text-text-3" />

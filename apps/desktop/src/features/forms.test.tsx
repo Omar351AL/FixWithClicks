@@ -10,7 +10,7 @@ import { administrator, jsonResponse, mockFetch, renderWithProviders, signIn, te
 const draft = {
   provider: "gemini", display_name: "Gemini", model_identifier: "gemini-x", enabled: true,
   max_output_tokens: "4096", temperature: "0.2", timeout_seconds: "60", max_retries: "2",
-  api_key: "", clear_api_key: false, notes: "",
+  api_key: "", clear_api_key: false, base_url: "", notes: "",
 };
 
 describe("form validation", () => {
@@ -33,6 +33,10 @@ describe("form validation", () => {
     expect(validateModelDraft({ ...draft, enabled: false }, false, true, false)).toEqual({});
     expect(validateModelDraft({ ...draft, model_identifier: "bad id!" }, false, false, false)).toHaveProperty("model_identifier");
     expect(validateModelDraft({ ...draft, max_output_tokens: "10" }, false, false, false)).toHaveProperty("max_output_tokens");
+    // OpenAI-compatible providers need an endpoint URL.
+    expect(validateModelDraft({ ...draft, api_key: "a-real-looking-key" }, false, true, false, true)).toHaveProperty("base_url");
+    expect(validateModelDraft({ ...draft, api_key: "a-real-looking-key", base_url: "https://api.deepseek.com/v1" }, false, true, false, true)).toEqual({});
+    expect(validateModelDraft({ ...draft, api_key: "a-real-looking-key", base_url: "https://x.com/v1?key=1" }, false, true, false, true)).toHaveProperty("base_url");
   });
 });
 
