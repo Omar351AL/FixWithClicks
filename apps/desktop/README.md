@@ -25,14 +25,15 @@ Scripts call tools through `node node_modules/...` because npm's Windows shims b
 | Command | Purpose |
 |---|---|
 | `npm ci` | Install exact dependencies |
-| `npm run dev` | UI in a browser at http://127.0.0.1:1420 (no OS credential store) |
-| `npm run tauri:dev` | Desktop app in development mode |
+| `npm run dev` | UI in a browser at http://127.0.0.1:1420 against the local backend (no OS credential store) |
+| `npm run tauri:dev` | Desktop app against the **local** backend (`http://127.0.0.1:8000`) |
+| `npm run tauri:dev:prod` | Desktop app (development build) against the **production** API |
 | `npm run tauri:build` | Release build with NSIS and MSI installers |
 | `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` | Quality checks |
 
 ## Interaction with the backend
 
-All data comes from the FastAPI backend (`/api/v1`). The backend URL is a user preference (default `http://127.0.0.1:8000`). Live session events use the WebSocket `/api/v1/ws/sessions/{id}` with first-message authentication; the UI falls back to polling when the socket is down.
+All data comes from the FastAPI backend (`/api/v1`). The default backend URL comes from the Vite mode: `.env.development` (Local, `http://127.0.0.1:8000`) or `.env.production` (Production, `https://fixwithclicks.omaralabed.com`; also used by release builds). Preferences are stored per mode, so local and production settings never mix, and the status bar shows which environment is in use. The URL can still be changed in Settings. Hardware (USB/serial) stays on the technician's machine; only the API is remote. Live session events use the WebSocket `/api/v1/ws/sessions/{id}` with first-message authentication; the UI falls back to polling when the socket is down.
 
 ## Status
 

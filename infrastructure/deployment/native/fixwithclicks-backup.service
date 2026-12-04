@@ -1,0 +1,10 @@
+# One-shot database backup for FixWithClicks (triggered by fixwithclicks-backup.timer).
+[Unit]
+Description=FixWithClicks database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fixwithclicks-backup
+Nice=10
+IOSchedulingClass=idle

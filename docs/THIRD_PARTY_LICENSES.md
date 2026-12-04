@@ -17,6 +17,7 @@ Licences below were read from installed package metadata on 2026-11-28 (Python: 
 | PyJWT | 2.15.1 | MIT |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | google-genai | 3.6.1 | Apache-2.0 |
+| anthropic | 1.17.0 | MIT |
 | httpx | 0.29.0 | BSD-3-Clause |
 
 Transitive dependencies are covered by their own metadata; run `pip-licenses` (or the snippet in `docs/DEVELOPMENT.md`) for a full list before a release.

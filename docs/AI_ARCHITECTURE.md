@@ -10,9 +10,17 @@
 
 | Provider | Status | Notes |
 |---|---|---|
-| Google Gemini | Implemented | Official `google-genai` 3.6 SDK. Automatic function calling disabled; tool calls returned to the orchestrator. Thought signatures are stored base64 and echoed back unchanged (required by thinking models); thought text is never requested or stored. SDK retries disabled (the orchestrator applies policy). Model identifiers come only from configuration; "Discover models" lists models available to the key. Connection test without `generate` uses model metadata only (no tokens). **Not yet verified against a live key in this repository.** |
-| Deterministic mock | Implemented | Fixed FWC-RB4 procedure (`mock.py`) that reasons only from tool results and the public context. For automated tests and demonstrations; labelled as not an AI model. |
-| Anthropic Claude, OpenAI, OpenAI-compatible, Ollama | Planned | Listed with `implemented: false`; cannot be configured. OpenAI-compatible endpoints will require URL allow-listing and egress restrictions before arbitrary URLs are accepted. |
+| Google Gemini (`gemini`) | Implemented | Official `google-genai` 3.6 SDK. Automatic function calling disabled; tool calls returned to the orchestrator. Thought signatures are stored base64 and echoed back unchanged (required by thinking models); thought text is never requested or stored. A `MAX_TOKENS` stop with no output raises a configuration error. Live verification results: see [PROGRESS.md](PROGRESS.md). |
+| Anthropic Claude (`anthropic`) | Implemented | Official `anthropic` 1.17 SDK (`AsyncAnthropic`, SDK retries disabled). Assistant content blocks are stored and replayed unchanged; tool results and technician notes go back in one user turn. No sampling parameters are sent (recent Claude models reject them). `refusal` and `max_tokens` stops map to normalised errors. Unit-tested with recorded shapes; not yet verified against a live key. |
+| OpenAI (`openai`) | Implemented | Chat Completions over `httpx` (`max_completion_tokens`, `tool_choice: auto`). Unit-tested; not yet verified against a live key. |
+| OpenAI-compatible (`openai_compatible`) | Implemented | Same adapter with an administrator-supplied base URL: DeepSeek, Groq, Mistral, OpenRouter, xAI, Together and others (presets offered in the UI), or a local Ollama when private endpoints are explicitly allowed. Unit-tested; not yet verified against a live endpoint. |
+| Deterministic mock (`mock`) | Implemented | Fixed FWC-RB4 procedure (`mock.py`) that reasons only from tool results and the public context. For automated tests and demonstrations; labelled as not an AI model. |
+
+Model identifiers are never hard-coded: "Discover models" lists those available to the key, and the administrator chooses. Every adapter disables SDK-level retries (the orchestrator applies policy) and maps provider errors to the normalised kinds. Malformed tool calls (invalid JSON arguments, Gemini `MALFORMED_FUNCTION_CALL`) are reported back to the model as invalid-argument results or a corrective note instead of failing the session.
+
+### Endpoint security (custom base URLs)
+
+`endpoint_security.py` accepts a base URL only if it is `https` (no credentials, query or fragment) and every address it resolves to is public; loopback, private, link-local, multicast and reserved ranges are refused, and redirects are not followed. Local endpoints such as Ollama require `FWC_ALLOW_PRIVATE_PROVIDER_ENDPOINTS=true` (off by default and intended for single-user local installs only).
 
 ## Model management
 

@@ -1,0 +1,11 @@
+# Daily FixWithClicks database backup at 03:40 UTC (randomised by up to 10 minutes).
+[Unit]
+Description=Daily FixWithClicks database backup
+
+[Timer]
+OnCalendar=*-*-* 03:40:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

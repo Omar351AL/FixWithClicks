@@ -2,7 +2,7 @@
 
 For hosts without Docker where other projects already run as systemd services behind nginx with a shared PostgreSQL cluster (this is how production runs; requirements: Python 3.12, PostgreSQL 16, nginx, certbot). FixWithClicks gets its own system user, directory, virtual environment, database role and database, and a dedicated nginx site. Nothing else on the server is changed.
 
-**Every step below modifies the shared server and must be approved by the owner before it is run.** Steps 6-7 touch the shared nginx and require the confirmed hostname.
+**Every step below modifies the shared server and must be approved by the owner before it is run.** Steps 6-7 touch the shared nginx (reload only, after `nginx -t`) and require the confirmed hostname.
 
 ## Steps (as root)
 
@@ -16,7 +16,7 @@ git clone https://github.com/Omar351AL/FixWithClicks.git /opt/fixwithclicks/app
 python3.12 -m venv /opt/fixwithclicks/venv
 /opt/fixwithclicks/venv/bin/pip install /opt/fixwithclicks/app/integrations/instruments \
     /opt/fixwithclicks/app/simulator /opt/fixwithclicks/app/backend
-chown -R fixwithclicks:fixwithclicks /opt/fixwithclicks
+# Code and venv stay owned by root: the service account can read but not modify them.
 
 # 3. Dedicated database role and database in the existing PostgreSQL 16 cluster
 DBPASS=$(python3 -c "import secrets; print(secrets.token_hex(24))")
@@ -42,17 +42,57 @@ curl -fsS http://127.0.0.1:8077/api/v1/health/ready
 #    install as /etc/nginx/sites-available/fixwithclicks + symlink, then: nginx -t && systemctl reload nginx
 # 7. Certificate: certbot --nginx -d <hostname>
 
-# 8. First administrator (loads the environment in the shell, so secrets never appear in `ps`)
-( set -a; . /etc/fixwithclicks/api.env; set +a; cd /opt/fixwithclicks/app/backend && \
-  /opt/fixwithclicks/venv/bin/fwc-admin create-admin --username <name> )
+# 8. Administration wrapper: runs fwc-admin with the production environment loaded,
+#    so secrets never appear on the command line or in `ps`
+cat > /usr/local/sbin/fixwithclicks-admin <<'SH'
+#!/bin/sh
+set -a
+. /etc/fixwithclicks/api.env
+set +a
+cd /opt/fixwithclicks/app/backend || exit 1
+exec /opt/fixwithclicks/venv/bin/fwc-admin "$@"
+SH
+chmod 750 /usr/local/sbin/fixwithclicks-admin
+
+# 9. First administrator (password typed at a hidden prompt)
+fixwithclicks-admin create-admin --username <name>
+
+# 10. Daily database backups (14 kept in /opt/fixwithclicks/backups, mode 600)
+install -m 750 /opt/fixwithclicks/app/infrastructure/deployment/native/fixwithclicks-backup.sh     /usr/local/sbin/fixwithclicks-backup
+cp /opt/fixwithclicks/app/infrastructure/deployment/native/fixwithclicks-backup.{service,timer} /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now fixwithclicks-backup.timer
 ```
+
+## AI provider key (server side, never in the repository)
+
+Provider keys can be entered by an administrator in the desktop app (Administration > AI models) or on the server. On the server the key is read from a hidden prompt (or from an environment variable named with `--api-key-env`), encrypted with the Fernet key from `api.env`, and stored in the database; only a masked hint is ever shown.
+
+```sh
+fixwithclicks-admin set-provider-key --name Gemini --provider gemini   # hidden prompt for the key
+fixwithclicks-admin list-models --name Gemini                         # models this key can use
+fixwithclicks-admin use-model --name Gemini --model <model id> --default
+fixwithclicks-admin test-model --name Gemini --generate               # one real tool-calling request
+```
+
+Other providers: `--provider anthropic`, `--provider openai`, or `--provider openai_compatible --base-url https://<endpoint>/v1` (HTTPS public endpoints only).
+
+## Verification
+
+```sh
+cd /opt/fixwithclicks/app
+/opt/fixwithclicks/venv/bin/python scripts/verify_deployment.py     --base-url https://<hostname>/api/v1 --credentials /etc/fixwithclicks/eval-credentials.json
+/opt/fixwithclicks/venv/bin/python scripts/evaluate_scenarios.py     --base-url https://<hostname>/api/v1 --credentials /etc/fixwithclicks/eval-technician.json --out /root/eval.json
+```
+
+The credential files hold dedicated evaluation accounts (`{"administrator": {"username", "password"}, "technician": {...}}` and `{"username", "password"}`), mode 600, root only.
 
 ## Operations
 
 | Task | Command |
 |---|---|
 | Status / logs | `systemctl status fixwithclicks-api`; `journalctl -u fixwithclicks-api -f` |
-| Update | `cd /opt/fixwithclicks/app && sudo -u fixwithclicks git pull && /opt/fixwithclicks/venv/bin/pip install ./integrations/instruments ./simulator ./backend && systemctl restart fixwithclicks-api` (migrations run in `ExecStartPre`) |
+| Update (as root) | `systemctl start fixwithclicks-backup && cd /opt/fixwithclicks/app && git pull --ff-only && /opt/fixwithclicks/venv/bin/pip install ./integrations/instruments ./simulator ./backend && systemctl restart fixwithclicks-api` (migrations run in `ExecStartPre`) |
 | Rollback | `git checkout <previous tag>`, reinstall, `alembic downgrade <revision>` if needed, restart |
-| Backup | `sudo -u postgres pg_dump --format=custom fixwithclicks > /opt/fixwithclicks/backups/<date>.dump` (schedule daily, copy off-host) |
-| Remove completely | `systemctl disable --now fixwithclicks-api`, remove the unit, nginx site and certificate, `dropdb fixwithclicks`, `dropuser fixwithclicks`, `rm -rf /opt/fixwithclicks /etc/fixwithclicks`, `userdel fixwithclicks` |
+| Backup | Automatic daily (`systemctl list-timers fixwithclicks-backup.timer`); on demand: `systemctl start fixwithclicks-backup`; copy dumps off-host |
+| Restore | `systemctl stop fixwithclicks-api; runuser -u postgres -- pg_restore --clean --if-exists -d fixwithclicks < /opt/fixwithclicks/backups/<file>.dump; systemctl start fixwithclicks-api` |
+| Remove completely | `systemctl disable --now fixwithclicks-api fixwithclicks-backup.timer`, remove the units, `/usr/local/sbin/fixwithclicks-*`, nginx site and certificate, `dropdb fixwithclicks`, `dropuser fixwithclicks`, `rm -rf /opt/fixwithclicks /etc/fixwithclicks`, `userdel fixwithclicks` |

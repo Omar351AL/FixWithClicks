@@ -12,12 +12,14 @@ The server hosts only the backend API (and its database). There is no public web
 
 | File | Purpose |
 |---|---|
-| `infrastructure/deployment/native/` | systemd unit and step-by-step native installation (own user, venv, database role and database, nginx site) |
+| `infrastructure/deployment/native/` | systemd unit and step-by-step native installation (own user, venv, database role and database, nginx site), administration wrapper, daily backup service and timer |
+| `scripts/verify_deployment.py` | Post-deployment checks over HTTPS (health, readiness, no website, docs disabled, CORS, sign-in, RBAC, no keys in responses, refresh rotation and reuse) |
+| `scripts/evaluate_scenarios.py` | Runs the simulator scenarios through the real API as a technician and records diagnostic metrics |
 | `infrastructure/docker/backend.Dockerfile` | API image (Python 3.12 slim, non-root, healthcheck, runs migrations on start) |
 | `infrastructure/deployment/docker-compose.yml` | `fixwithclicks-db` (PostgreSQL 16, private network only) + `fixwithclicks-api` (published on 127.0.0.1 only) |
 | `infrastructure/deployment/.env.example` | Server environment template (secrets filled in on the server only) |
 | `infrastructure/reverse-proxy/` | nginx and Caddy site templates (TLS, WebSocket upgrade, only `/api/` proxied) |
-| `infrastructure/deployment/backup.sh` | `pg_dump` with 14-dump retention |
+| `infrastructure/deployment/backup.sh` | `pg_dump` with 14-dump retention (Docker variant) |
 
 ## Procedure (Docker Compose variant; for the native variant follow its README)
 
